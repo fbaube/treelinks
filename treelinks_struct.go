@@ -19,30 +19,38 @@ import(
 // own Treelinks but does not make the pair reachable from other 
 // code.
 
-// Treelinks stores a set of links for a tree node embedded in a
-// DB-persistable object. However... every DB-persistable object
-// needs a UUID but may not need a set of links (e.g. content
-// import Inbatch). And one may even have multiple sets of links
-// (e.g. for Norks and for UUIDs). So a UUID for a DB-persistable
-// object must be embedded "above" the level of links, so let's
-// assign a UUID to every Nork. 
-// 
-// So there can be a Treelinks for child nodes, for incoming links,
-// for any other object that itself has a Treelinks.
-// 
-// Each target of a link has a UUID that includes a DB table name,
-// and this is sufficient to fetch the object and then access its
-// Nork.UUID and its Nork.Links 
+// Treelinks stores a set of links for a tree node embedded in 
+// a DB-persistable object. In simplest (and initial) usage,
+// the fields for parent, previous peer, and next peer can be
+// persisted and are sufficient to rebuild a tree when read
+// back in. In later usage, two enhancements are provided for:
+//  - fields for first kid and last kid can be persisted, which
+//    provides redundancy when maintaining and rebuilding a tree,
+//    providing robustness.
+//  - these treelinks can also be provided for other "directions",
+//    and not just for the kind of default that grows "downward",
+//    as for a filesystem or a markup document. Other directions
+//    can support things like incoming links and metadata facets
+//    and versions. This concept is being developed under the
+//    name "Quadranode". 
+//  - Implementation note: When a tree structure is built that 
+//    extends upward, with the root at the bottom, maybe some 
+//    of these field names should be aliased to avoid confusion, 
+//    since "up" & "down" are reversed, and so are "parent & "kid". 
 //
-// When persisting to disk, the fields ( prnt prev next ) are
-// sufficient to reconstruct a tree that has all kid nodes in
-// their correct order. Pointers to first kid and last kid add
-// redundancy for integrity checking. 
-//
-// When a tree structure is built that extends upward,
-// with the root at the bottom, maybe some of these field
-// names should be aliased to avoid confusion, since "up"
-// and "down" are reversed, and so are "parent and "kid". 
+// A set of Treelinks has, in additon to the parent and peer links,
+// additional fields:
+//  - outerOwner, a pointer to the larger struct that embeds the
+//    Treelinks; this lets code for maintenance and building and
+//    rebuilding focus on just the Treelinks, without worrying
+//    about methods "bubbling up" to be methods of enbedding
+//    structs.
+//  - level, a number that starts at zero for the root node. 
+//  - OID is NOT defined here: it is defined "one level up"
+//    in package nork, which can manage multiple sets of
+//    Treelinks. An OID is a unique identifier and database 
+//    index and reference, and is discussed in more detail
+//    in package [oid]. 
 // .
 type Treelinks struct {
      outerOwner Treelinkser // not: ~Treelinks, which is a constraint 
