@@ -50,7 +50,20 @@ import(
 //    in package nork, which can manage multiple sets of
 //    Treelinks. An OID is a unique identifier and database 
 //    index and reference, and is discussed in more detail
-//    in package [oid]. 
+//    in package [oid].
+//
+// About the Treelinks:
+//  - fields Prnt Prev Next are each a single item
+//  - prnt is for a single parent (iff it fits conceptually)
+//    (typ."Up", but gets rendered to the left, like in NexSTEP)
+//  - kids is ordered child nodes and outgoing links
+//    (typ."Down", but gets rendered to the right, like in NexSTEP)
+//  - usrs is referrers (like in a ToC or ditamap) and incoming links
+//    (typ."Up", but gets rendered to the left, like in NexSTEP)
+//  - tags is metadata tags/facets (gets rendered above)
+//    (can include properties ?)
+//  - vers is previous versions (gets rendered below, as a deck)
+//   (done as a list, not a tree)
 // .
 type Treelinks struct {
      outerOwner Treelinkser // not: ~Treelinks, which is a constraint 
