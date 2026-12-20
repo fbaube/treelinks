@@ -1,8 +1,14 @@
-// package treelinks defines TreeLinks, for embedding in tree nodes.
-//
-// Methods should accept (and when necessary, return) [Treelinkser] wherever
-// possible; only actual interface implementations take as the method receiver
-// a [*Treelinks].
+// package treelinks defines struct [TreeLinks], holding link for 
+// a tree node, intended for embedding in nodes in tree structures 
+// of larger structs. Kid nodes are stored in a linked list, and 
+// uniquely identified (for purposes of persistence) by a slightly
+// modified UUIDv7. Links per node are parent, prev-peer, next-peer,
+// first kid, last kid. A tree can be reconstituted by saving only
+// the first three; the last two add redundancy for integrity checking.
+// 
+// Methods on TreeLink hould accept (and when necessary, return)
+// interface [Treelinkser] wherever possible; only actual interface
+// implementations take as the method receiver a [*Treelinks] ptr.
 //
 // As laid out at
 // https://www.perplexity.ai/session/69c2e8ed-f4d5-4338-871a-912b3e88cf52
