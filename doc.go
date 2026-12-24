@@ -1,35 +1,39 @@
-// package treelinks defines struct [TreeLinks], holding link for 
-// a tree node, intended for embedding in nodes in tree structures 
-// of larger structs. Kid nodes are stored in a linked list, and 
-// uniquely identified (for purposes of persistence) by a slightly
-// modified UUIDv7. Links per node are parent, prev-peer, next-peer,
-// first kid, last kid. A tree can be reconstituted by saving only
-// the first three; the last two add redundancy for integrity checking.
+// package treelinks defines interface [TreeLinkser] and struct
+// [TreeLinks], which hold links for a tree node, and is intended
+// for embedding in nodes in tree structures of larger structs.
+// Kid nodes are stored in a linked list, and uniquely identified
+// (for implementing persistence) by a slightly modified UUIDv7.
+// Links per node are parent, prev-peer, next-peer, first kid,
+// last kid. A tree can be reconstituted by saving only the first
+// three; the last two add redundancy for integrity checking.
 // 
-// Methods on TreeLink hould accept (and when necessary, return)
+// Methods on TreeLink should accept (and when necessary, return)
 // interface [Treelinkser] wherever possible; only actual interface
 // implementations take as the method receiver a [*Treelinks] ptr.
 //
-// As laid out at
+// A useful design discussion was 
 // https://www.perplexity.ai/session/69c2e8ed-f4d5-4338-871a-912b3e88cf52
 //
-// It's best to keep Treelinks simple. But sometimes we will have a (ptr to)
-// a Treelinks and we will want to get a ptr to the outer-owner struct that
-// embeds the Treelinks. (We choose this course because we don't want to
-// invoke Treelinks methods on an outer-owner struct if we can possibly
-// avoid it: this keeps Treelinks methods simple, aad we do not need to
-// think about what happens when Treelinks methods are promoted to be
-// methods of the outer-owner structs.)
+// # Outer Owner
+// 
+// It's best to keep Treelinks simple. But sometimes we will have a (ptr 
+// to a) Treelinks and we will want to get a ptr to the outer-owner struct 
+// that embeds that particular Treelinks. (We choose this course - invoking
+// methods directly on TreeLinks rather than invoking methods on embedding
+// "outer-owner" structs - because it keeps Treelinks methods simple, aad
+// we do not need to think about what happens when Treelinks methods are
+// promoted to be methods of the outer-owner structs.)
 //
 // So if we simplify the methods on Treelinks to apply only to Treelinks
 // themselves, then we need to choose one of these two ways to get a ptr
-// to a Treelinks's embedding  outer-owner struct
+// to a Treelinks's embedding  outer-owner struct: 
 //   - Store an explicit ptr-to outer-owner in the Treelinks, or
-//   - Create and manage a sort-of-global UUID-to-outer-owners lookup.
+//   - Create and manage a basically-global mapping that links
+//     UUIDs to outer-owners 
 //
-// The latter seems dangerous, cos it does things globally; the former keeps
-// an embedding outer-owner tightly linked to its own Treelinks but does not
-// expose the pair to other code.
+// The latter seems dangerous and klunky, because it does things globally;
+// the former keeps an embedding outer-owner tightly linked to its own 
+// Treelinks but does not expose the pair to other code.
 //
 // # On Storing and Maintaining Kids
 //
@@ -57,24 +61,22 @@
 //     checking: when we read a tree back in from the DB, we check paths
 //     to match kids to parents independently of UUIDs
 //
-// Another problem with using slices was that if for
-// example we want prev or next peer/sibling, we must
-// somehow use the input ptr to access the containing
-// slice... but if parent is nil, there is no access.
+// Another problem with using slices is that if for example we want prev
+// or next peer/sibling, we must somehow use the input ptr to access the 
+// containing slice... but if parent is nil, there is no access.
 //
-// So it makes sense to match parents and kids (and
-// prev and next) using UUIDs. So when a tree is redd
-// (back) in from the DB, it should be straightforward
-// to validate each set of (parent + kid(s)).
+// So it makes sense to match parents and kids (and prev and next) using 
+// UUIDs. So when a tree is redd (back) in from the DB, it should be 
+// straightforward to validate each set of (parent + kid(s)).
 //
-// 1-to-1 links can be stored dirctly in persisted
-// items rather than in a línk table, as required
-// for 1-to-N or N-to-1. Links for parent, prev,
-// next, firstKid, and lastKid are all 1-to-1.
-// Parent-to-kids is 1-to-N but this link is
-// not strictly necessary, as discussed above.
+// A 1-to-1 link can be stored dirctly in a persisted items rather than 
+// in a línk table, as required for 1-to-N or N-to-1. Links for parent, 
+// prev, next, firstKid, and lastKid are all 1-to-1. Parent-to-kids is 
+// in principle 1-to-N but this link is not strictly necessary becaue 
+// of e linked list using firstKid and lastKid. 
 //
-// Therefore a persisted Nork has three or five fields:
-// Prnt, Prev, Next ; Kid0, KidN.
+// Therefore a persisted Nork has five fields of which three are essential
+// and the other two add redundancy for integrity checking: Prnt, Prev,
+// Next ; Kid0, KidN.
 // .
 package treelinks
